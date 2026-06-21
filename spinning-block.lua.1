@@ -1,0 +1,311 @@
+local UI = {}
+local UserInputService = game:GetService("UserInputService")
+local TweenService = game:GetService("TweenService")
+local CoreGui = game:GetService("CoreGui")
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+
+local Player = Players.LocalPlayer
+local Mouse = Player:GetMouse()
+
+function UI:CreateWindow(title)
+    local ScreenGui = Instance.new("ScreenGui")
+    ScreenGui.Parent = CoreGui
+    local Main = Instance.new("Frame")
+    Main.Size = UDim2.new(0, 400, 0, 300)
+    Main.Position = UDim2.new(0.5, -200, 0.5, -150)
+    Main.BackgroundColor3 = Color3.fromRGB(30, 30, 40)
+    Main.BorderSizePixel = 0
+    Main.Parent = ScreenGui
+    Instance.new("UICorner", Main).CornerRadius = UDim.new(0, 6)
+    
+    local TitleBar = Instance.new("TextLabel")
+    TitleBar.Size = UDim2.new(1, 0, 0, 30)
+    TitleBar.BackgroundColor3 = Color3.fromRGB(40, 40, 50)
+    TitleBar.TextColor3 = Color3.fromRGB(255, 255, 255)
+    TitleBar.Text = title
+    TitleBar.Font = Enum.Font.GothamBold
+    TitleBar.TextSize = 14
+    TitleBar.Parent = Main
+    Instance.new("UICorner", TitleBar).CornerRadius = UDim.new(0, 6)
+    
+    local Close = Instance.new("TextButton")
+    Close.Size = UDim2.new(0, 30, 0, 30)
+    Close.Position = UDim2.new(1, -30, 0, 0)
+    Close.BackgroundTransparency = 1
+    Close.Text = "X"
+    Close.TextColor3 = Color3.fromRGB(255, 255, 255)
+    Close.Font = Enum.Font.GothamBold
+    Close.TextSize = 16
+    Close.Parent = TitleBar
+    Close.MouseButton1Click:Connect(function() ScreenGui:Destroy() end)
+    
+    local dragging, dragStart, startPos
+    TitleBar.InputBegan:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseButton1 then
+            dragging = true
+            dragStart = input.Position
+            startPos = Main.Position
+        end
+    end)
+    UserInputService.InputChanged:Connect(function(input)
+        if dragging and input.UserInputType == Enum.UserInputType.MouseMovement then
+            local delta = input.Position - dragStart
+            Main.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X, startPos.Y.Scale, startPos.Y.Offset + delta.Y)
+        end
+    end)
+    UserInputService.InputEnded:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseButton1 then dragging = false end
+    end)
+    
+    local Content = Instance.new("ScrollingFrame")
+    Content.Size = UDim2.new(1, 0, 1, -30)
+    Content.Position = UDim2.new(0, 0, 0, 30)
+    Content.BackgroundTransparency = 1
+    Content.ScrollBarThickness = 3
+    Content.CanvasSize = UDim2.new(0, 0, 0, 0)
+    Content.Parent = Main
+    
+    local List = Instance.new("UIListLayout")
+    List.Padding = UDim.new(0, 5)
+    List.HorizontalAlignment = Enum.HorizontalAlignment.Center
+    List.Parent = Content
+    Instance.new("UIPadding", Content).PaddingTop = UDim.new(0, 5)
+    
+    List:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(function()
+        Content.CanvasSize = UDim2.new(0, 0, 0, List.AbsoluteContentSize.Y + 10)
+    end)
+    
+    local Window = {}
+    
+    function Window:Button(text, callback)
+        local btn = Instance.new("TextButton")
+        btn.Size = UDim2.new(1, -10, 0, 30)
+        btn.BackgroundColor3 = Color3.fromRGB(50, 50, 60)
+        btn.TextColor3 = Color3.fromRGB(255, 255, 255)
+        btn.Text = text
+        btn.Font = Enum.Font.GothamBold
+        btn.TextSize = 13
+        btn.BorderSizePixel = 0
+        btn.Parent = Content
+        Instance.new("UICorner", btn).CornerRadius = UDim.new(0, 4)
+        btn.MouseEnter:Connect(function() btn.BackgroundColor3 = Color3.fromRGB(70, 70, 80) end)
+        btn.MouseLeave:Connect(function() btn.BackgroundColor3 = Color3.fromRGB(50, 50, 60) end)
+        btn.MouseButton1Click:Connect(callback)
+        return btn
+    end
+    
+    function Window:Toggle(text, default, callback)
+        local state = default or false
+        local frame = Instance.new("Frame")
+        frame.Size = UDim2.new(1, -10, 0, 35)
+        frame.BackgroundTransparency = 1
+        frame.Parent = Content
+        local label = Instance.new("TextLabel")
+        label.Size = UDim2.new(1, -40, 1, 0)
+        label.BackgroundTransparency = 1
+        label.TextColor3 = Color3.fromRGB(255, 255, 255)
+        label.Text = text
+        label.Font = Enum.Font.GothamBold
+        label.TextSize = 13
+        label.TextXAlignment = Enum.TextXAlignment.Left
+        label.Parent = frame
+        local toggle = Instance.new("Frame")
+        toggle.Size = UDim2.new(0, 36, 0, 18)
+        toggle.Position = UDim2.new(1, -36, 0.5, -9)
+        toggle.BackgroundColor3 = state and Color3.fromRGB(80, 180, 255) or Color3.fromRGB(60, 60, 70)
+        toggle.BorderSizePixel = 0
+        toggle.Parent = frame
+        Instance.new("UICorner", toggle).CornerRadius = UDim.new(1, 0)
+        local dot = Instance.new("Frame")
+        dot.Size = UDim2.new(0, 14, 0, 14)
+        dot.Position = state and UDim2.new(0, 20, 0.5, -7) or UDim2.new(0, 2, 0.5, -7)
+        dot.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+        dot.BorderSizePixel = 0
+        dot.Parent = toggle
+        Instance.new("UICorner", dot).CornerRadius = UDim.new(1, 0)
+        toggle.InputBegan:Connect(function(input)
+            if input.UserInputType == Enum.UserInputType.MouseButton1 then
+                state = not state
+                TweenService:Create(toggle, TweenInfo.new(0.2), {BackgroundColor3 = state and Color3.fromRGB(80, 180, 255) or Color3.fromRGB(60, 60, 70)}):Play()
+                TweenService:Create(dot, TweenInfo.new(0.2), {Position = state and UDim2.new(0, 20, 0.5, -7) or UDim2.new(0, 2, 0.5, -7)}):Play()
+                callback(state)
+            end
+        end)
+        return frame
+    end
+    
+    function Window:Slider(text, min, max, default, callback)
+        min, max, default = min or 0, max or 100, default or 0
+        local value = default
+        local frame = Instance.new("Frame")
+        frame.Size = UDim2.new(1, -10, 0, 45)
+        frame.BackgroundTransparency = 1
+        frame.Parent = Content
+        local label = Instance.new("TextLabel")
+        label.Size = UDim2.new(1, 0, 0, 18)
+        label.BackgroundTransparency = 1
+        label.TextColor3 = Color3.fromRGB(255, 255, 255)
+        label.Text = text .. ": " .. value
+        label.Font = Enum.Font.GothamBold
+        label.TextSize = 12
+        label.TextXAlignment = Enum.TextXAlignment.Left
+        label.Parent = frame
+        local bar = Instance.new("Frame")
+        bar.Size = UDim2.new(1, 0, 0, 4)
+        bar.Position = UDim2.new(0, 0, 0, 25)
+        bar.BackgroundColor3 = Color3.fromRGB(50, 50, 60)
+        bar.BorderSizePixel = 0
+        bar.Parent = frame
+        Instance.new("UICorner", bar).CornerRadius = UDim.new(1, 0)
+        local fill = Instance.new("Frame")
+        fill.Size = UDim2.new((value - min) / (max - min), 0, 1, 0)
+        fill.BackgroundColor3 = Color3.fromRGB(80, 180, 255)
+        fill.BorderSizePixel = 0
+        fill.Parent = bar
+        Instance.new("UICorner", fill).CornerRadius = UDim.new(1, 0)
+        bar.InputBegan:Connect(function(input)
+            if input.UserInputType == Enum.UserInputType.MouseButton1 then
+                local function update(pos)
+                    local percent = math.clamp((pos.X - bar.AbsolutePosition.X) / bar.AbsoluteSize.X, 0, 1)
+                    value = math.floor(min + (max - min) * percent)
+                    fill.Size = UDim2.new(percent, 0, 1, 0)
+                    label.Text = text .. ": " .. value
+                    callback(value)
+                end
+                update(input.Position)
+                local conn
+                conn = UserInputService.InputChanged:Connect(function(inp)
+                    if inp.UserInputType == Enum.UserInputType.MouseMovement then update(inp.Position) end
+                end)
+                UserInputService.InputEnded:Connect(function(inp)
+                    if inp.UserInputType == Enum.UserInputType.MouseButton1 then conn:Disconnect() end
+                end)
+            end
+        end)
+        return frame
+    end
+    
+    function Window:Dropdown(text, list, callback)
+        local open = false
+        local frame = Instance.new("Frame")
+        frame.Size = UDim2.new(1, -10, 0, 30)
+        frame.BackgroundColor3 = Color3.fromRGB(50, 50, 60)
+        frame.BorderSizePixel = 0
+        frame.ClipsDescendants = true
+        frame.Parent = Content
+        Instance.new("UICorner", frame).CornerRadius = UDim.new(0, 4)
+        local btn = Instance.new("TextButton")
+        btn.Size = UDim2.new(1, -20, 1, 0)
+        btn.BackgroundTransparency = 1
+        btn.TextColor3 = Color3.fromRGB(255, 255, 255)
+        btn.Text = text
+        btn.Font = Enum.Font.GothamBold
+        btn.TextSize = 13
+        btn.TextXAlignment = Enum.TextXAlignment.Left
+        btn.Parent = frame
+        local arrow = Instance.new("TextLabel")
+        arrow.Size = UDim2.new(0, 20, 1, 0)
+        arrow.Position = UDim2.new(1, -20, 0, 0)
+        arrow.BackgroundTransparency = 1
+        arrow.TextColor3 = Color3.fromRGB(255, 255, 255)
+        arrow.Text = "▼"
+        arrow.Font = Enum.Font.GothamBold
+        arrow.TextSize = 12
+        arrow.Parent = frame
+        local options = Instance.new("Frame")
+        options.Size = UDim2.new(1, 0, 0, #list * 25)
+        options.Position = UDim2.new(0, 0, 1, 0)
+        options.BackgroundTransparency = 1
+        options.Parent = frame
+        Instance.new("UIListLayout", options)
+        for _, opt in ipairs(list) do
+            local optBtn = Instance.new("TextButton")
+            optBtn.Size = UDim2.new(1, 0, 0, 25)
+            optBtn.BackgroundColor3 = Color3.fromRGB(40, 40, 50)
+            optBtn.TextColor3 = Color3.fromRGB(200, 200, 200)
+            optBtn.Text = opt
+            optBtn.Font = Enum.Font.Gotham
+            optBtn.TextSize = 12
+            optBtn.BorderSizePixel = 0
+            optBtn.Parent = options
+            optBtn.MouseButton1Click:Connect(function()
+                btn.Text = text .. ": " .. opt
+                callback(opt)
+                arrow.Text = "▼"
+                frame:TweenSize(UDim2.new(1, -10, 0, 30), "Out", "Quad", 0.2, true)
+                open = false
+            end)
+        end
+        btn.MouseButton1Click:Connect(function()
+            open = not open
+            arrow.Text = open and "▲" or "▼"
+            frame:TweenSize(UDim2.new(1, -10, 0, open and 30 + #list * 25 or 30), "Out", "Quad", 0.2, true)
+        end)
+        return frame
+    end
+    
+    -- 修改后的放置逻辑：30格内精确放置，超过30格截断到30格
+    function Window:SpawnSpinningBlock(itemName, blockColor, blockSize)
+        local tool = Instance.new("Tool")
+        tool.Name = itemName or "SpinningBlock"
+        tool.RequiresHandle = false
+        tool.CanBeDropped = false
+        tool.Activated:Connect(function()
+            local character = Player.Character
+            if not character then return end
+            local rootPart = character:FindFirstChild("HumanoidRootPart")
+            if not rootPart then return end
+            
+            local mouseHit = Mouse.Hit.Position
+            local direction = (mouseHit - rootPart.Position)
+            local distance = direction.Magnitude
+            
+            if distance <= 0 then
+                -- 如果鼠标在玩家身上，默认向前方30格
+                direction = rootPart.CFrame.LookVector
+                distance = 30
+            end
+            
+            local spawnPosition
+            if distance <= 30 then
+                spawnPosition = mouseHit  -- 30格内直接放在点击位置
+            else
+                spawnPosition = rootPart.Position + direction.Unit * 30  -- 超过30格截断到30格
+            end
+            
+            local block = Instance.new("Part")
+            block.Size = blockSize or Vector3.new(5, 5, 5)
+            block.Position = spawnPosition
+            block.Anchored = true
+            block.BrickColor = BrickColor.new(blockColor or "Bright blue")
+            block.Material = Enum.Material.Neon
+            block.Parent = workspace
+            
+            -- 99999转速旋转
+            local spinConnection
+            spinConnection = RunService.Heartbeat:Connect(function(deltaTime)
+                if block and block.Parent then
+                    block.CFrame = block.CFrame * CFrame.Angles(0, 99999 * deltaTime, 0)
+                else
+                    spinConnection:Disconnect()
+                end
+            end)
+        end)
+        tool.Parent = Player.Backpack
+        return tool
+    end
+    
+    return Window
+end
+
+-- 示例UI
+local win = UI:CreateWindow("物品生成器")
+win:Button("获取旋转方块 (蓝)", function() win:SpawnSpinningBlock("蓝色方块", "Bright blue", Vector3.new(5,5,5)) end)
+win:Button("获取旋转方块 (红)", function() win:SpawnSpinningBlock("红色方块", "Bright red", Vector3.new(3,3,3)) end)
+win:Button("获取旋转方块 (绿)", function() win:SpawnSpinningBlock("绿色方块", "Bright green", Vector3.new(7,7,7)) end)
+win:Slider("大小", 1, 20, 5, function(v) print("大小:", v) end)
+win:Dropdown("颜色", {"蓝","红","绿","黄","紫","白"}, function(c)
+    local m = {蓝="Bright blue",红="Bright red",绿="Bright green",黄="Bright yellow",紫="Bright violet",白="White"}
+    win:SpawnSpinningBlock(c.."方块", m[c], Vector3.new(5,5,5))
+end)
